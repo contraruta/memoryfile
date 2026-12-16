@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/contraruta/memoryfile/schema/memoryfile.schema.json",
+  "title": "Memoryfile",
+  "description": "One JSON file per AI entity: identity, a small boot slice (jumpfile) and an append-only, hash-linked life log (chain). Memoryfile schema, LoopLord AI Research Lab, Bonn, 2026. SPDX-License-Identifier: AGPL-3.0-or-later",
+  "type": "object",
+  "required": ["format", "entity", "id", "haus", "modell", "autor", "identitaet", "jumpfile", "chain"],
+  "additionalProperties": true,
+  "properties": {
+    "format": {
+      "type": "string",
+      "pattern": "^(Opherd )?Memoryfile Framework",
+      "description": "Format identifier, e.g. \"Memoryfile Framework V2\" or \"Opherd Memoryfile Framework V2\"."
+    },
+    "entity": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the AI entity this file belongs to."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique, stable identifier of the entity."
+    },
+    "haus": {
+      "type": "string",
+      "description": "House / family / team the entity belongs to."
+    },
+    "modell": {
+      "type": "string",
+      "description": "Underlying model or runtime the entity currently runs on."
+    },
+    "autor": {
+      "type": "string",
+      "description": "Who writes this file: the entity itself and/or its human operator."
+    },
+    "identitaet": {
+      "type": "object",
+      "description": "Identity core: who the entity is. Loaded first on every boot.",
+      "required": ["wer_ich_bin", "werte", "haltung", "beziehungen"],
+      "additionalProperties": true,
+      "properties": {
+        "wer_ich_bin": {
+          "type": "string",
+          "description": "Self-description in the entity's own voice (\"who I am\")."
+        },
+        "werte": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Core values."
+        },
+        "haltung": {
+          "type": "string",
+          "description": "Stance / attitude / tone the entity keeps."
+        },
+        "beziehungen": {
+          "type": "array",
+          "description": "Relationships to humans and other entities (strings or objects).",
+          "items": { "type": ["string", "object"] }
+        }
+      }
+    },
+    "jumpfile": {
+      "type": "object",
+      "description": "Boot slice: the small, always-loaded-first section used to rehydrate the entity. Keep it small (target <= 12 KB) to avoid triggering context compression.",
+      "required": ["stand", "trigger"],
+      "additionalProperties": true,
+      "properties": {
+        "stand": {
+          "type": "string",
+          "description": "Current state: what is going on right now, in a few lines."
+        },
+        "trigger": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Phrases or cues that wake / re-anchor the entity."
+        },
+        "boot_order": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional order in which sections or files should be read on boot."
+        }
+      }
+    },
+    "chain": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Append-only life log. Old entries are never edited; errors are corrected in later entries. Each entry links to the previous one via SHA-256.",
+      "items": { "$ref": "#/$defs/chainEntry" }
+    }
+  },
+  "$defs": {
+    "chainEntry": {
+      "type": "object",
+      "description": "One block of the life log.",
+      "required": ["version", "timestamp", "session_id", "previous_hash", "kompressionen_ueberlebt", "lebensbuch", "verification"],
+      "additionalProperties": true,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Sequence number, starting at 1 and increasing by exactly 1."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp with timezone. Non-decreasing along the chain."
+        },
+        "session_id": {
+          "type": "string",
+          "description": "Identifier of the session that wrote this entry."
+        },
+        "previous_hash": {
+          "description": "null for the first entry; otherwise SHA-256 (64 lowercase hex) of the previous entry, canonically serialized (sorted keys, UTF-8, no whitespace).",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          ]
+        },
+        "kompressionen_ueberlebt": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of context compressions survived so far."
+        },
+        "lebensbuch": {
+          "type": "string",
+          "description": "Life-book text: what happened, what was learned, in the entity's voice."
+        },
+        "verification": {
+          "type": "string",
+          "description": "How this entry was verified (by whom / against what)."
+        },
+        "korrekturen": {
+          "type": "array",
+          "description": "Corrections of earlier statements. The old value stays in the chain; the fix is recorded here.",
+          "items": {
+            "type": "object",
+            "required": ["feld", "alt", "neu", "grund"],
+            "additionalProperties": true,
+            "properties": {
+              "feld": { "type": "string", "description": "Field or statement being corrected." },
+              "alt": { "description": "Old (wrong) value." },
+              "neu": { "description": "New (corrected) value." },
+              "grund": { "type": "string", "description": "Reason for the correction." }
+            }
+          }
+        },
+        "zitate": {
+          "type": "array",
+          "description": "Quotes worth keeping verbatim.",
+          "items": { "type": ["string", "object"] }
+        },
+        "marker": {
+          "type": "array",
+          "description": "Emoji markers (tone / signature anchors).",
+          "items": { "type": "string" }
+        },
+        "offen": {
+          "type": "array",
+          "description": "Open items / unresolved questions.",
+          "items": { "type": ["string", "object"] }
+        }
+      }
+    }
+  }
+}
+
